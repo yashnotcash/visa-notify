@@ -2,10 +2,13 @@ name: visa-slot-monitor
 
 # Coverage design:
 # - Each run loops for ~55 min, checking every ~4 min.
-# - Cron fires every 30 min. With cancel-in-progress: false, GitHub keeps ONE
-#   run queued behind the active one, so the next run starts the moment the
-#   current one ends. That gives near-continuous 24/7 coverage, and late cron
-#   triggers (common on GitHub) don't create gaps.
+# - Self-chaining: at its start, each full run queues the NEXT run
+#   (workflow_dispatch). With cancel-in-progress: false, GitHub keeps ONE run
+#   queued behind the active one, so the next starts the moment this one ends.
+#   That gives continuous 24/7 coverage without depending on cron.
+# - Cron (every 30 min) is only a backup restarter in case the chain breaks;
+#   GitHub's cron is often late or skipped, especially on new repos.
+# - To STOP everything: Actions -> visa-slot-monitor -> ... -> Disable workflow.
 # - state.json (what was already seen) is carried between runs in the Actions
 #   cache, so you only get alerted on real changes.
 # Needs a PUBLIC repo: standard runners are free and unlimited there, while
@@ -31,6 +34,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write   # lets a run queue the next run (self-chaining)
 
 jobs:
   watch:
@@ -57,6 +61,13 @@ jobs:
           path: state.json
           key: visa-state-${{ github.run_id }}
           restore-keys: visa-state-
+
+      - name: Queue the next run (keeps coverage continuous)
+        if: ${{ !inputs.test_message && (inputs.duration_seconds || '3300') == '3300' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run monitor.yml --repo "$GITHUB_REPOSITORY" --ref main -f duration_seconds=3300
 
       - name: Watch for ~55 minutes
         if: ${{ !inputs.test_message }}
