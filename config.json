@@ -1,56 +1,48 @@
 {
-  "_note": "No secrets here. Telegram token/chat id come from GitHub Secrets. Change portal_url to the portal your account is on.",
+  "_note": "No secrets here. Telegram token/chat id come from GitHub Secrets. Sources marked skip_on_actions block GitHub's servers and only run when monitor.py runs on a laptop.",
   "telegram": {},
-  "portal_url": "https://www.ustraveldocs.com/in/",
+  "portal_url": "https://www.ustraveldocs.com/in/en/",
+  "expedite_url": "https://www.ustraveldocs.com/in/en/expedited-appointment",
   "interval_seconds": 240,
   "sources": [
     {
-      "name": "Wait times: all India posts",
-      "type": "wait_time",
-      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html",
-      "cities": [
-        "New Delhi",
-        "Mumbai",
-        "Chennai",
-        "Hyderabad",
-        "Kolkata"
-      ],
-      "context_lines": 6
+      "name": "Embassy India: all new posts (feed)",
+      "type": "page_change",
+      "url": "https://in.usembassy.gov/feed/",
+      "keywords": ["appointment", "slot", "student", "F-1", "F1", "visa"]
     },
     {
       "name": "Embassy India visas page",
       "type": "page_change",
       "url": "https://in.usembassy.gov/visas/",
-      "keywords": [
-        "appointment",
-        "slot",
-        "student",
-        "F-1",
-        "F1"
-      ]
+      "keywords": ["appointment", "slot", "student", "F-1", "F1"]
     },
     {
-      "name": "Embassy India news",
+      "name": "Embassy India: important visa information",
       "type": "page_change",
-      "url": "https://in.usembassy.gov/news-events/",
-      "keywords": [
-        "appointment",
-        "slot",
-        "student visa",
-        "F-1",
-        "F1"
-      ]
+      "url": "https://in.usembassy.gov/visas/important-visa-information/",
+      "keywords": ["appointment", "slot", "student", "F-1", "F1"]
+    },
+    {
+      "name": "Embassy India: nonimmigrant visas page",
+      "type": "page_change",
+      "url": "https://in.usembassy.gov/nonimmigrant-visas/",
+      "keywords": ["appointment", "slot", "student", "F-1", "F1"]
+    },
+    {
+      "name": "Wait times: all India posts",
+      "type": "wait_time",
+      "skip_on_actions": true,
+      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html",
+      "cities": ["New Delhi", "Mumbai", "Chennai", "Hyderabad", "Kolkata"],
+      "context_lines": 6
     },
     {
       "name": "travel.state.gov visa news",
       "type": "page_change",
+      "skip_on_actions": true,
       "url": "https://travel.state.gov/content/travel/en/News/visas-news.html",
-      "keywords": [
-        "india",
-        "student",
-        "F-1",
-        "appointment"
-      ]
+      "keywords": ["india", "student", "F-1", "appointment"]
     }
   ]
 }

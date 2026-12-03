@@ -54,6 +54,7 @@ def fetch(url, timeout=25):
 
 
 def to_text(raw):
+    raw = re.sub(r"(?s)<!\[CDATA\[(.*?)\]\]>", lambda m: "\n" + m.group(1) + "\n", raw)  # RSS headlines
     raw = re.sub(r"(?is)<(script|style|noscript).*?</\1>", " ", raw)
     raw = re.sub(r"(?s)<[^>]+>", "\n", raw)
     raw = html.unescape(raw)
@@ -113,6 +114,11 @@ def keyword_lines(src, raw):
     return sorted({l for l in to_text(raw) if any(k in l.lower() for k in kws)})
 
 
+def expedite_line(cfg):
+    u = cfg.get("expedite_url")
+    return f"\nExpedite request (after booking): {u}" if u else ""
+
+
 def mark_problem(cfg, st, name, url, reason):
     st["fails"] = st.get("fails", 0) + 1
     log(f"[{name}] {reason} ({st['fails']} in a row)")
@@ -146,7 +152,8 @@ def run_source(cfg, state, src):
             lines = [f"📍 {c}\n  now: {now[c][:160]}\n  was: {old[c][:160]}" for c in changed]
             notify(cfg, f"🚨 {', '.join(changed).upper()}: student-visa wait time CHANGED\n"
                         + "\n".join(lines) +
-                        f"\n\nOpen the portal now and check ALL cities: {portal}", repeat=3)
+                        f"\n\nOpen the portal now and check ALL cities: {portal}"
+                        + expedite_line(cfg), repeat=3)
     elif src["type"] == "page_change":
         hits = keyword_lines(src, raw)
         old = st.get("fp")
@@ -155,8 +162,8 @@ def run_source(cfg, state, src):
             new = [h for h in hits if h not in set(old)]
             if new:
                 body = "\n".join("• " + n[:200] for n in new[:6])
-                notify(cfg, f"🚨 {name}: new relevant text\n{body}\n{url}\n\nPortal: {portal}",
-                       repeat=2)
+                notify(cfg, f"🚨 {name}: new relevant text\n{body}\n{url}\n\nPortal: {portal}"
+                            + expedite_line(cfg), repeat=2)
     else:
         log(f"[{name}] unknown source type {src['type']}")
         return
@@ -165,7 +172,10 @@ def run_source(cfg, state, src):
 
 
 def cycle(cfg, state):
+    on_actions = bool(os.environ.get("GITHUB_ACTIONS"))
     for src in cfg["sources"]:
+        if on_actions and src.get("skip_on_actions"):
+            continue  # site blocks GitHub's servers; only checked when run on a laptop
         run_source(cfg, state, src)
         time.sleep(random.uniform(1, 3))
     meta = state.setdefault("_meta", {})
