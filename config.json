@@ -1,0 +1,56 @@
+{
+  "_note": "No secrets here. Telegram token/chat id come from GitHub Secrets. Change portal_url to the portal your account is on.",
+  "telegram": {},
+  "portal_url": "https://www.ustraveldocs.com/in/",
+  "interval_seconds": 240,
+  "sources": [
+    {
+      "name": "Wait times: all India posts",
+      "type": "wait_time",
+      "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html",
+      "cities": [
+        "New Delhi",
+        "Mumbai",
+        "Chennai",
+        "Hyderabad",
+        "Kolkata"
+      ],
+      "context_lines": 6
+    },
+    {
+      "name": "Embassy India visas page",
+      "type": "page_change",
+      "url": "https://in.usembassy.gov/visas/",
+      "keywords": [
+        "appointment",
+        "slot",
+        "student",
+        "F-1",
+        "F1"
+      ]
+    },
+    {
+      "name": "Embassy India news",
+      "type": "page_change",
+      "url": "https://in.usembassy.gov/news-events/",
+      "keywords": [
+        "appointment",
+        "slot",
+        "student visa",
+        "F-1",
+        "F1"
+      ]
+    },
+    {
+      "name": "travel.state.gov visa news",
+      "type": "page_change",
+      "url": "https://travel.state.gov/content/travel/en/News/visas-news.html",
+      "keywords": [
+        "india",
+        "student",
+        "F-1",
+        "appointment"
+      ]
+    }
+  ]
+}

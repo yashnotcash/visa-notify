@@ -1,0 +1,72 @@
+name: visa-slot-monitor
+
+# Coverage design:
+# - Each run loops for ~55 min, checking every ~4 min.
+# - Cron fires every 30 min. With cancel-in-progress: false, GitHub keeps ONE
+#   run queued behind the active one, so the next run starts the moment the
+#   current one ends. That gives near-continuous 24/7 coverage, and late cron
+#   triggers (common on GitHub) don't create gaps.
+# - state.json (what was already seen) is carried between runs in the Actions
+#   cache, so you only get alerted on real changes.
+# Needs a PUBLIC repo: standard runners are free and unlimited there, while
+# private repos get 2,000 min/month, which 24/7 looping would use up in ~2 days.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_message:
+        description: "Only send a Telegram test message"
+        type: boolean
+        default: false
+      duration_seconds:
+        description: "How long to watch (3300 = normal; 5 = one quick check)"
+        type: string
+        default: "3300"
+
+concurrency:
+  group: visa-monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Telegram test
+        if: ${{ inputs.test_message }}
+        run: python3 monitor.py --test
+
+      - name: Restore seen-state
+        if: ${{ !inputs.test_message }}
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: visa-state-${{ github.run_id }}
+          restore-keys: visa-state-
+
+      - name: Watch for ~55 minutes
+        if: ${{ !inputs.test_message }}
+        env:
+          DURATION: ${{ inputs.duration_seconds || '3300' }}
+        run: python3 monitor.py --duration "$DURATION"
+
+      - name: Save seen-state
+        if: ${{ always() && !inputs.test_message && hashFiles('state.json') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: visa-state-${{ github.run_id }}-${{ github.run_attempt }}
